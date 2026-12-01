@@ -78,7 +78,8 @@ impl TestHarness {
             .env_remove("TMUX_PANE")
             .env_remove("WEZTERM_PANE")
             .env_remove("VSCODE_IPC_HOOK_CLI")
-            .env_remove("COMPLETE");
+            .env_remove("COMPLETE")
+            .env_remove("_ADBX_ZSH_NATIVE_FILES");
         cmd
     }
 
@@ -651,8 +652,9 @@ fn dynamic_and_static_completion_for_local_files_and_transfers() {
     }
 
     // 2. 空参数位补全本机文件而不混入 `-r`/`--help` 选项噪音
+    let apps_dir = format!("apps{}", std::path::MAIN_SEPARATOR);
     let empty_install = run_comp("zsh", 3, &["adbx", "install", "-r", ""]);
-    assert!(empty_install.contains("apps/"));
+    assert!(empty_install.contains(&apps_dir));
     assert!(!empty_install.contains("--help"));
 
     // 3. 前置目标 (`--device`, `@pixel`, `--all --stream`)、原生透传 `--` 与 `install+` 均支持本地文件补全
@@ -668,7 +670,7 @@ fn dynamic_and_static_completion_for_local_files_and_transfers() {
 
     // 4. `push` 首参补全本地文件、次参 `/` 补全设备远端路径；`pull` 首参补全远端路径、次参补全本地文件
     let push_local = run_comp("zsh", 2, &["adbx", "push", ""]);
-    assert!(push_local.contains("apps/") && push_local.contains("sample.toml"));
+    assert!(push_local.contains(&apps_dir) && push_local.contains("sample.toml"));
 
     let push_remote = run_comp("zsh", 3, &["adbx", "push", "sample.toml", "/proc/asound/"]);
     assert!(push_remote.contains("/proc/asound/card0/") && push_remote.contains("/proc/asound/cards"));
@@ -677,14 +679,14 @@ fn dynamic_and_static_completion_for_local_files_and_transfers() {
     assert!(pull_remote.contains("/proc/asound/card0/") && pull_remote.contains("/proc/asound/cards"));
 
     let pull_local = run_comp("zsh", 3, &["adbx", "pull", "/proc/asound/cards", ""]);
-    assert!(pull_local.contains("apps/") && pull_local.contains("sample.toml"));
+    assert!(pull_local.contains(&apps_dir) && pull_local.contains("sample.toml"));
 
     // 5. `config import` / `history replay --cwd` 本机路径补全
     let cfg_comp = run_comp("zsh", 3, &["adbx", "config", "import", ""]);
     assert_eq!(cfg_comp.lines().next(), Some("sample.toml"));
 
     let cwd_comp = run_comp("zsh", 4, &["adbx", "history", "replay", "--cwd", ""]);
-    assert!(cwd_comp.contains("apps/") && !cwd_comp.contains("sample.toml"));
+    assert!(cwd_comp.contains(&apps_dir) && !cwd_comp.contains("sample.toml"));
 
     // 6. Zsh 动态注册脚本包含原生 `_files` 委派协议，且支持 `~/` 本地路径与静态补全脚本
     let zsh_reg = h.cmd().env("COMPLETE", "zsh").output().unwrap();

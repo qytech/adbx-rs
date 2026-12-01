@@ -2116,8 +2116,9 @@ mod tests {
 
         // `adbx install -r <Tab>` returns directories & files cleanly without option clutter,
         // and hides dotfiles when prefix does not start with `.`.
+        let apps_dir = format!("apps{}", std::path::MAIN_SEPARATOR);
         let root_items = run_complete(&["adbx", "install", "-r", ""], tmp.path());
-        assert_eq!(root_items, vec!["apps/", "README.md", "devices.toml"]);
+        assert_eq!(root_items, vec![apps_dir.as_str(), "README.md", "devices.toml"]);
 
         // `adbx install -r .` reveals hidden files matching `.`.
         let hidden_items = run_complete(&["adbx", "install", "-r", "."], tmp.path());
@@ -2162,7 +2163,7 @@ mod tests {
         assert_eq!(cfg_items[0], "devices.toml");
 
         let dir_items = run_complete(&["adbx", "history", "replay", "--cwd", ""], tmp.path());
-        assert_eq!(dir_items, vec!["apps/"]);
+        assert_eq!(dir_items, vec![apps_dir]);
     }
 
     #[test]
@@ -2170,14 +2171,15 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(tmp.path().join("out")).unwrap();
         std::fs::write(tmp.path().join("app.apk"), "apk").unwrap();
+        let out_dir = format!("out{}", std::path::MAIN_SEPARATOR);
 
         // First positional of `push` is strictly local files/dirs without option spam.
         let push_src = run_complete(&["adbx", "push", ""], tmp.path());
-        assert_eq!(push_src, vec!["out/", "app.apk"]);
+        assert_eq!(push_src, vec![out_dir.as_str(), "app.apk"]);
 
         // Second positional of `push` includes local paths and common Android destination roots.
         let push_dst = run_complete(&["adbx", "push", "app.apk", ""], tmp.path());
-        assert!(push_dst.contains(&"out/".to_string()));
+        assert!(push_dst.contains(&out_dir));
         assert!(push_dst.contains(&"/sdcard/".to_string()));
         assert!(push_dst.contains(&"/data/local/tmp/".to_string()));
 

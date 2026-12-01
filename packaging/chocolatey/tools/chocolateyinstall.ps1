@@ -5,8 +5,8 @@ $toolsDir = "$(Split-Path -Parent $MyInvocation.MyCommand.Definition)"
 $packageArgs = @{
   packageName    = $env:ChocolateyPackageName
   unzipLocation  = $toolsDir
-  url64bit       = 'https://github.com/qytech/adbx-rs/releases/download/v0.0.4/adbx-v0.0.4-x86_64-pc-windows-msvc.zip'
-  checksum64     = '48bcc45fe230d2b833a233dd20e67dc426161a547774e6fbe690a2fec52f0e92'
+  url64bit       = 'https://github.com/qytech/adbx-rs/releases/download/v0.0.5/adbx-v0.0.5-x86_64-pc-windows-msvc.zip'
+  checksum64     = '0cef247540516267d2c93d6ca7b15351538d917e48ceca104b1d2b4d5d428924'
   checksumType64 = 'sha256'
 }
 
