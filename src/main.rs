@@ -47,7 +47,7 @@ struct Cli {
     #[arg(long, value_name = "TARGET", add = ArgValueCompleter::new(completion::complete_devices))]
     device: Option<String>,
     /// 指定目标设备分组并行执行
-    #[arg(long, value_name = "GROUP", add = ArgValueCompleter::new(completion::complete_devices))]
+    #[arg(long, value_name = "GROUP", add = ArgValueCompleter::new(completion::complete_groups))]
     group: Option<String>,
     #[arg(long, value_name = "TARGET", hide = true, add = ArgValueCompleter::new(completion::complete_devices))]
     target: Option<String>,
@@ -69,7 +69,7 @@ enum Commands {
     /// 为当前终端窗口锁定目标（支持单台别名、分组名、`all` 或逗号多台 `a,b`）
     Use {
         /// 按分组名动态锁定（也可用于分组与设备同名时）
-        #[arg(long, conflicts_with = "target")]
+        #[arg(long, conflicts_with = "target", add = ArgValueCompleter::new(completion::complete_groups))]
         group: Option<String>,
         #[arg(add = ArgValueCompleter::new(completion::complete_devices))]
         target: Option<String>,
@@ -101,6 +101,7 @@ enum Commands {
     #[command(visible_alias = "rr")]
     Reboot {
         /// 重启目标模式（如 bootloader / recovery；省略为正常重启）
+        #[arg(add = ArgValueCompleter::new(completion::complete_reboot_modes))]
         mode: Option<String>,
         /// 最长等待开机秒数（检测到 sys.boot_completed=1 后会提前继续）
         #[arg(short = 'w', long, default_value_t = 60)]
@@ -128,6 +129,7 @@ enum Commands {
     #[command(name = "install+")]
     InstallPlus {
         /// APK 文件路径
+        #[arg(value_hint = clap::ValueHint::FilePath, add = ArgValueCompleter::new(completion::complete_apk_files))]
         apk: String,
         /// 装完后自动启动的应用包名
         #[arg(short, long, add = ArgValueCompleter::new(completion::complete_packages))]
@@ -148,7 +150,7 @@ enum Commands {
     Log {
         #[arg(short, long, add = ArgValueCompleter::new(completion::complete_packages))]
         pkg: Option<String>,
-        #[arg(short, long, default_value = "V")]
+        #[arg(short, long, default_value = "V", add = ArgValueCompleter::new(completion::complete_log_levels))]
         level: String,
         #[arg(short, long)]
         regex: Option<String>,
@@ -190,6 +192,7 @@ enum Commands {
     Menu,
     /// 直接执行快捷宏（screenshot / top-activity / clear-restart / meminfo / wifi-adb）
     Quick {
+        #[arg(add = ArgValueCompleter::new(completion::complete_quick_actions))]
         action: String,
     },
     /// 自动下载并安装 Google 官方 Android Platform-Tools（无需手动配置 adb）
@@ -254,11 +257,14 @@ enum GroupCmd {
     /// 创建或更新设备分组
     Set {
         name: String,
-        #[arg(required = true)]
+        #[arg(required = true, add = ArgValueCompleter::new(completion::complete_devices))]
         members: Vec<String>,
     },
     /// 删除设备分组
-    Rm { name: String },
+    Rm {
+        #[arg(add = ArgValueCompleter::new(completion::complete_groups))]
+        name: String,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -278,6 +284,7 @@ enum PortCmd {
     /// 添加并保存端口映射（如 `adbx port add reverse 8081 8081`）
     Add {
         /// reverse 或 forward
+        #[arg(add = ArgValueCompleter::new(completion::complete_port_directions))]
         direction: String,
         local: String,
         remote: String,
@@ -289,6 +296,7 @@ enum PortCmd {
     },
     /// 从本地预设删除指定端口映射（如 `adbx port rm reverse 8081 8081`）
     Rm {
+        #[arg(add = ArgValueCompleter::new(completion::complete_port_directions))]
         direction: String,
         local: String,
         remote: String,
@@ -308,7 +316,10 @@ enum MacroCmd {
         args: Vec<String>,
     },
     /// 删除自定义快捷宏
-    Rm { name: String },
+    Rm {
+        #[arg(add = ArgValueCompleter::new(completion::complete_macros))]
+        name: String,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -320,9 +331,15 @@ enum ConfigCmd {
     /// 用系统编辑器打开 devices.toml（保存退出后自动校验 TOML 语法）
     Edit,
     /// 导出 devices.toml 备份或分享给团队
-    Export { file: String },
+    Export {
+        #[arg(value_hint = clap::ValueHint::FilePath, add = ArgValueCompleter::new(completion::complete_toml_files))]
+        file: String,
+    },
     /// 校验并导入 devices.toml
-    Import { file: String },
+    Import {
+        #[arg(value_hint = clap::ValueHint::FilePath, add = ArgValueCompleter::new(completion::complete_toml_files))]
+        file: String,
+    },
     /// 重置配置文件与会话状态
     Reset {
         #[arg(short = 'y', long)]
@@ -336,7 +353,7 @@ enum HistoryCmd {
     List {
         #[arg(short = 'n', long, default_value_t = 30)]
         limit: usize,
-        #[arg(short, long)]
+        #[arg(short, long, add = ArgValueCompleter::new(completion::complete_devices))]
         device: Option<String>,
         #[arg(short, long)]
         grep: Option<String>,
@@ -348,17 +365,20 @@ enum HistoryCmd {
         #[arg(short = 'n', long, default_value_t = 100)]
         limit: usize,
         /// 显式指定完整设备序列号，可重复；默认沿用历史记录中的原设备
-        #[arg(long = "serial", value_name = "SERIAL")]
+        #[arg(long = "serial", value_name = "SERIAL", add = ArgValueCompleter::new(completion::complete_serials))]
         serials: Vec<String>,
         /// 本地相对路径的工作目录（默认采用历史记录的目录）
-        #[arg(long)]
+        #[arg(long, value_hint = clap::ValueHint::DirPath, add = ArgValueCompleter::new(completion::complete_local_dirs))]
         cwd: Option<std::path::PathBuf>,
         /// 重放导出的命令，须与 --serial 一起使用
         #[arg(last = true, value_name = "ADB_ARGS")]
         args: Vec<String>,
     },
     /// 导出历史记录（支持 .jsonl / .json / .sh 脚本）
-    Export { file: String },
+    Export {
+        #[arg(value_hint = clap::ValueHint::FilePath, add = ArgValueCompleter::new(completion::complete_history_export_files))]
+        file: String,
+    },
     /// 清空全部命令历史
     Clear {
         #[arg(short = 'y', long)]
@@ -367,7 +387,9 @@ enum HistoryCmd {
 }
 
 fn main() -> ExitCode {
-    CompleteEnv::with_factory(Cli::command).complete();
+    CompleteEnv::with_factory(|| completion::completion_command(Cli::command()))
+        .shells(completion::adbx_shells())
+        .complete();
 
     match run() {
         Ok(code) => ExitCode::from(code),
@@ -875,7 +897,7 @@ fn run_cli(raw_args: &[String]) -> Result<u8> {
         | Some(Commands::Update { .. })
         | Some(Commands::Uninstall { .. }) => Ok(0),
         Some(Commands::Completions { shell }) => {
-            let mut cmd = Cli::command();
+            let mut cmd = completion::completion_command(Cli::command());
             generate(shell, &mut cmd, "adbx", &mut io::stdout());
             Ok(0)
         }

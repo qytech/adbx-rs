@@ -32,7 +32,7 @@
   ```
 - **Debian / Ubuntu**（从 [GitHub Releases](https://github.com/qytech/adbx-rs/releases) 下载 `.deb`，支持 `amd64` 与 `arm64`）：
   ```bash
-  sudo apt install ./adbx_0.0.4_amd64.deb   # 或 adbx_0.0.4_arm64.deb
+  sudo apt install ./adbx_0.0.5_amd64.deb   # 或 adbx_0.0.5_arm64.deb
   ```
 - **Arch Linux**（使用 [packaging/aur/PKGBUILD](packaging/aur/PKGBUILD) 或 Release 附带的 `PKGBUILD`）：
   ```bash
@@ -49,7 +49,7 @@
   ```powershell
   irm https://raw.githubusercontent.com/qytech/adbx-rs/main/scripts/install.ps1 | iex
   ```
-  安装后新开 PowerShell，运行 `adbx --version` 验证。也可下载 [v0.0.4 Windows x64 ZIP](https://github.com/qytech/adbx-rs/releases/download/v0.0.4/adbx-v0.0.4-x86_64-pc-windows-msvc.zip)，解压后在该目录运行 `.\adbx.exe --version`。
+  安装后新开 PowerShell，运行 `adbx --version` 验证。也可下载 [v0.0.5 Windows x64 ZIP](https://github.com/qytech/adbx-rs/releases/download/v0.0.5/adbx-v0.0.5-x86_64-pc-windows-msvc.zip)，解压后在该目录运行 `.\adbx.exe --version`。
 - **WinGet 公共源**：[收录申请](https://github.com/microsoft/winget-pkgs/pull/490921) 已提交。可用 `winget search --id qytech.adbx --exact --source winget` 检查收录情况；查到包后运行：
   ```powershell
   winget install --id qytech.adbx --exact --source winget
@@ -204,7 +204,7 @@ adbx log --tail 100 --level W    # 非交互拉取最近 100 条 Warn+ 日志（
 
 ## 宿主机动态 Tab 补全配置
 
-安装后挂载动态补全，即可直接在宿主机终端按 `Tab` 补全设备别名及远端路径（如 `adbx --device cayin shell cat /proc/asound/<Tab>`）：
+安装后挂载动态补全，即可直接在宿主机终端按 `Tab` 补全设备别名、本地文件/目录路径（如 `adbx install -r <Tab>`、`adbx install+ <Tab>`、`adbx push <Tab>`、`adbx pull /sdcard/run.log <Tab>`、`adbx config import <Tab>`）及设备远端路径（如 `adbx --device cayin shell cat /proc/asound/<Tab>`）：
 
 - **Zsh**（写入 `~/.zshrc`）：
   ```zsh
@@ -249,7 +249,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-推送版本标签（例如 `git tag -a v0.0.4 -m "Release v0.0.4" && git push origin v0.0.4`）后，[.github/workflows/release.yml](.github/workflows/release.yml) 会自动构建 macOS（arm64/x86_64）、Linux（x86_64 musl、arm64 glibc 和两种架构的 `.deb`）、Windows（x86_64 `.zip`）归档，生成 `SHA256SUMS.txt`、Homebrew `adbx.rb`、Scoop `adbx.json`、Arch `PKGBUILD`、Chocolatey 与 Winget 清单并发布至 GitHub Releases。
+推送版本标签（例如 `git tag -a v0.0.5 -m "Release v0.0.5" && git push origin v0.0.5`）后，[.github/workflows/release.yml](.github/workflows/release.yml) 会自动构建 macOS（arm64/x86_64）、Linux（x86_64 musl、arm64 glibc 和两种架构的 `.deb`）、Windows（x86_64 `.zip`）归档，生成 `SHA256SUMS.txt`、Homebrew `adbx.rb`、Scoop `adbx.json`、Arch `PKGBUILD`、Chocolatey 与 Winget 清单并发布至 GitHub Releases。
 
 ---
 

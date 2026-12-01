@@ -610,6 +610,123 @@ fn shell_command_escape_hatch_and_dynamic_completion() {
 }
 
 #[test]
+fn dynamic_and_static_completion_for_local_files_and_transfers() {
+    let h = TestHarness::new();
+    assert!(h.run(&["alias", "DEV001", "pixel"]).status.success());
+    assert!(h.run(&["use", "pixel"]).status.success());
+
+    let apk_dir = h.root.join("apps/android/app/build/outputs/apk/release");
+    fs::create_dir_all(&apk_dir).unwrap();
+    let apk_file = apk_dir.join("app-arm64-v8a-release.apk");
+    fs::write(&apk_file, b"apk").unwrap();
+    fs::write(apk_dir.join("output-metadata.json"), "{}").unwrap();
+    fs::write(h.root.join("sample.toml"), "").unwrap();
+
+    let run_comp = |shell: &str, index: usize, args: &[&str]| {
+        let mut cmd = h.cmd();
+        cmd.current_dir(&h.root)
+            .env("COMPLETE", shell)
+            .env("_CLAP_COMPLETE_INDEX", index.to_string())
+            .arg("--")
+            .args(args);
+        let out = cmd.output().unwrap();
+        assert!(out.status.success(), "{shell} {args:?}: {:?}", out.stderr);
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+
+    // 1. 复现并验证 `adbx install -r apps/...` 多级本地目录与 `.apk` 补全（跨 Zsh/Bash/Fish/PowerShell）
+    assert_eq!(
+        run_comp("zsh", 3, &["adbx", "install", "-r", "apps/"]).trim(),
+        "apps/android/"
+    );
+    let release_prefix = "apps/android/app/build/outputs/apk/release/";
+    for shell in ["zsh", "bash", "fish", "powershell"] {
+        let out = run_comp(shell, 3, &["adbx", "install", "-r", release_prefix]);
+        let first_line = out.lines().next().unwrap_or("");
+        assert_eq!(
+            first_line,
+            "apps/android/app/build/outputs/apk/release/app-arm64-v8a-release.apk",
+            "shell={shell}, out={out}"
+        );
+    }
+
+    // 2. 空参数位补全本机文件而不混入 `-r`/`--help` 选项噪音
+    let empty_install = run_comp("zsh", 3, &["adbx", "install", "-r", ""]);
+    assert!(empty_install.contains("apps/"));
+    assert!(!empty_install.contains("--help"));
+
+    // 3. 前置目标 (`--device`, `@pixel`, `--all --stream`)、原生透传 `--` 与 `install+` 均支持本地文件补全
+    for (idx, args) in [
+        (5, &["adbx", "--device", "pixel", "install", "-r", "apps/"][..]),
+        (4, &["adbx", "@pixel", "install", "-r", "apps/"][..]),
+        (7, &["adbx", "--all", "--stream", "-j", "2", "install", "-r", "apps/"][..]),
+        (4, &["adbx", "--", "install", "-r", "apps/"][..]),
+        (2, &["adbx", "install+", "apps/"][..]),
+    ] {
+        assert_eq!(run_comp("zsh", idx, args).trim(), "apps/android/", "{args:?}");
+    }
+
+    // 4. `push` 首参补全本地文件、次参 `/` 补全设备远端路径；`pull` 首参补全远端路径、次参补全本地文件
+    let push_local = run_comp("zsh", 2, &["adbx", "push", ""]);
+    assert!(push_local.contains("apps/") && push_local.contains("sample.toml"));
+
+    let push_remote = run_comp("zsh", 3, &["adbx", "push", "sample.toml", "/proc/asound/"]);
+    assert!(push_remote.contains("/proc/asound/card0/") && push_remote.contains("/proc/asound/cards"));
+
+    let pull_remote = run_comp("zsh", 2, &["adbx", "pull", "/proc/asound/"]);
+    assert!(pull_remote.contains("/proc/asound/card0/") && pull_remote.contains("/proc/asound/cards"));
+
+    let pull_local = run_comp("zsh", 3, &["adbx", "pull", "/proc/asound/cards", ""]);
+    assert!(pull_local.contains("apps/") && pull_local.contains("sample.toml"));
+
+    // 5. `config import` / `history replay --cwd` 本机路径补全
+    let cfg_comp = run_comp("zsh", 3, &["adbx", "config", "import", ""]);
+    assert_eq!(cfg_comp.lines().next(), Some("sample.toml"));
+
+    let cwd_comp = run_comp("zsh", 4, &["adbx", "history", "replay", "--cwd", ""]);
+    assert!(cwd_comp.contains("apps/") && !cwd_comp.contains("sample.toml"));
+
+    // 6. Zsh 动态注册脚本包含原生 `_files` 委派协议，且支持 `~/` 本地路径与静态补全脚本
+    let zsh_reg = h.cmd().env("COMPLETE", "zsh").output().unwrap();
+    assert!(zsh_reg.status.success());
+    let zsh_reg_txt = String::from_utf8_lossy(&zsh_reg.stdout);
+    assert!(zsh_reg_txt.contains("_ADBX_ZSH_NATIVE_FILES=\"1\"") && zsh_reg_txt.contains("_files -g"));
+
+    let zsh_native_comp = h
+        .cmd()
+        .current_dir(&h.root)
+        .env("COMPLETE", "zsh")
+        .env("_CLAP_COMPLETE_INDEX", "3")
+        .env("_ADBX_ZSH_NATIVE_FILES", "1")
+        .args(["--", "adbx", "install", "-r", "~/wo"])
+        .output()
+        .unwrap();
+    assert!(zsh_native_comp.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&zsh_native_comp.stdout).trim(),
+        "__ADBX_ZFILES__:files:*.(apk|apex|apks)(-.)"
+    );
+
+    let zsh_static = String::from_utf8_lossy(&h.run(&["completions", "zsh"]).stdout).into_owned();
+    assert!(zsh_static.contains("(install)") && zsh_static.contains("_files"));
+
+    let real_install = h
+        .cmd()
+        .current_dir(&h.root)
+        .args([
+            "install",
+            "-r",
+            "apps/android/app/build/outputs/apk/release/app-arm64-v8a-release.apk",
+        ])
+        .output()
+        .unwrap();
+    assert!(real_install.status.success());
+    assert!(h
+        .read_adb_log()
+        .contains("-s DEV001 install -r apps/android/app/build/outputs/apk/release/app-arm64-v8a-release.apk"));
+}
+
+#[test]
 fn log_snapshot_and_logcat_passthrough() {
     let h = TestHarness::new();
     assert!(h.run(&["use", "DEV001"]).status.success());
