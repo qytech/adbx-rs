@@ -125,6 +125,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
 
     steps:
       - name: Checkout
@@ -372,6 +373,46 @@ jobs:
             artifacts/qytech.adbx.installer.yaml
             artifacts/qytech.adbx.locale.en-US.yaml
 
+      - name: Sync package manifests to main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPO_DIR=$(mktemp -d)
+          trap 'rm -rf "${REPO_DIR}"' EXIT
+          git clone --branch main --single-branch "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${REPO_DIR}"
+          mkdir -p \
+            "${REPO_DIR}/Formula" \
+            "${REPO_DIR}/bucket" \
+            "${REPO_DIR}/packaging/aur" \
+            "${REPO_DIR}/packaging/chocolatey/tools" \
+            "${REPO_DIR}/packaging/winget"
+          cp artifacts/adbx.rb "${REPO_DIR}/Formula/adbx.rb"
+          cp artifacts/adbx.json "${REPO_DIR}/bucket/adbx.json"
+          cp artifacts/PKGBUILD "${REPO_DIR}/packaging/aur/PKGBUILD"
+          cp artifacts/adbx.nuspec "${REPO_DIR}/packaging/chocolatey/adbx.nuspec"
+          cp artifacts/chocolateyinstall.ps1 "${REPO_DIR}/packaging/chocolatey/tools/chocolateyinstall.ps1"
+          cp artifacts/qytech.adbx.yaml "${REPO_DIR}/packaging/winget/qytech.adbx.yaml"
+          cp artifacts/qytech.adbx.installer.yaml "${REPO_DIR}/packaging/winget/qytech.adbx.installer.yaml"
+          cp artifacts/qytech.adbx.locale.en-US.yaml "${REPO_DIR}/packaging/winget/qytech.adbx.locale.en-US.yaml"
+          cd "${REPO_DIR}"
+          if ! git diff --quiet -- Formula/adbx.rb bucket/adbx.json packaging/aur/PKGBUILD packaging/chocolatey/ packaging/winget/; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add \
+              Formula/adbx.rb \
+              bucket/adbx.json \
+              packaging/aur/PKGBUILD \
+              packaging/chocolatey/adbx.nuspec \
+              packaging/chocolatey/tools/chocolateyinstall.ps1 \
+              packaging/winget/qytech.adbx.yaml \
+              packaging/winget/qytech.adbx.installer.yaml \
+              packaging/winget/qytech.adbx.locale.en-US.yaml
+            git commit -m "chore(release): sync ${GITHUB_REF_NAME} package manifests [skip ci]"
+            git push origin main
+          fi
+
       - name: Sync Formula to qytech/homebrew-tap
         if: ${{ env.HOMEBREW_TAP_TOKEN != '' }}
         shell: bash
@@ -390,3 +431,23 @@ jobs:
             git commit -m "adbx ${GITHUB_REF_NAME}"
             git push origin main
           fi
+
+      - name: Warn if HOMEBREW_TAP_TOKEN is not configured
+        if: ${{ env.HOMEBREW_TAP_TOKEN == '' }}
+        shell: bash
+        run: |
+          echo "::warning::HOMEBREW_TAP_TOKEN is not set; skipped syncing Formula/adbx.rb to ${GITHUB_REPOSITORY_OWNER}/homebrew-tap (macOS & Linux Homebrew users will not see ${GITHUB_REF_NAME} until synced)."
+
+      - name: Publish to WinGet
+        if: ${{ env.WINGET_TOKEN != '' }}
+        uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: qytech.adbx
+          installers-regex: 'x86_64-pc-windows-msvc\.zip$'
+          token: ${{ env.WINGET_TOKEN }}
+
+      - name: Notice if WINGET_TOKEN is not configured
+        if: ${{ env.WINGET_TOKEN == '' }}
+        shell: bash
+        run: |
+          echo "::notice::WINGET_TOKEN is not set; skipped automatic WinGet submission for ${GITHUB_REF_NAME}."
