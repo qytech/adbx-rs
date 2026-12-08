@@ -1,12 +1,12 @@
 {
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "Enhanced cross-platform ADB with session locking, broadcast, TUI logcat & MCP",
   "homepage": "https://github.com/qytech/adbx-rs",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/qytech/adbx-rs/releases/download/v0.0.5/adbx-v0.0.5-x86_64-pc-windows-msvc.zip",
-      "hash": "0cef247540516267d2c93d6ca7b15351538d917e48ceca104b1d2b4d5d428924"
+      "url": "https://github.com/qytech/adbx-rs/releases/download/v0.0.6/adbx-v0.0.6-x86_64-pc-windows-msvc.zip",
+      "hash": "9dbe8e6b215da39bcbc1f1e9e8ada31fae0a8d43ea8789202dde2abf8c8a90e0"
     }
   },
   "bin": "adbx.exe",

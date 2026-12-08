@@ -1,26 +1,26 @@
 class Adbx < Formula
   desc "Enhanced cross-platform ADB with session locking, broadcast, TUI logcat & MCP"
   homepage "https://github.com/qytech/adbx-rs"
-  version "0.0.5"
+  version "0.0.6"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/qytech/adbx-rs/releases/download/v0.0.5/adbx-v0.0.5-aarch64-apple-darwin.tar.gz"
-      sha256 "7da2e522713013f9da8cd7b804eca311cc8665d4b54f5425e891a003b699bdd9"
+      url "https://github.com/qytech/adbx-rs/releases/download/v0.0.6/adbx-v0.0.6-aarch64-apple-darwin.tar.gz"
+      sha256 "756e16665e0a041e6864715e76237a4fea4bfe010d04fb2cc97e9ffc189bd4db"
     else
-      url "https://github.com/qytech/adbx-rs/releases/download/v0.0.5/adbx-v0.0.5-x86_64-apple-darwin.tar.gz"
-      sha256 "b5bdc3ca5768abcbdf59be8919093fcb227cd566aeefbd103c39d4e553331213"
+      url "https://github.com/qytech/adbx-rs/releases/download/v0.0.6/adbx-v0.0.6-x86_64-apple-darwin.tar.gz"
+      sha256 "d709d2046da410fb1c64e5340d2d72eb6eb69764b54da46dc5600ca909a2c597"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/qytech/adbx-rs/releases/download/v0.0.5/adbx-v0.0.5-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "e48050adc941993d2ab216c9a7007017ba054c508ad2e3fbee0216e0baa51c93"
+      url "https://github.com/qytech/adbx-rs/releases/download/v0.0.6/adbx-v0.0.6-aarch64-unknown-linux-gnu.tar.gz"
+      sha256 "331c5c082c04f3cd96568b149a1924eeecae5fad33c458dc2483554caa00b88c"
     else
-      url "https://github.com/qytech/adbx-rs/releases/download/v0.0.5/adbx-v0.0.5-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "4bad3118b236de487ab5456da3865bc37bbc10f710321ef11bc4357931557945"
+      url "https://github.com/qytech/adbx-rs/releases/download/v0.0.6/adbx-v0.0.6-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "a75640a1dd6fa4878968a401f2c6ffb17c52540e886dd32c340f9c3023cf289d"
     end
   end
 

@@ -1,5 +1,5 @@
 pkgname=adbx-bin
-pkgver=0.0.5
+pkgver=0.0.6
 pkgrel=1
 pkgdesc="Enhanced cross-platform ADB with session locking, broadcast, TUI logcat & MCP"
 arch=('x86_64' 'aarch64')
@@ -8,10 +8,10 @@ license=('MIT')
 depends=('android-tools')
 provides=('adbx')
 conflicts=('adbx')
-source_x86_64=("https://github.com/qytech/adbx-rs/releases/download/v0.0.5/adbx-v0.0.5-x86_64-unknown-linux-musl.tar.gz")
-source_aarch64=("https://github.com/qytech/adbx-rs/releases/download/v0.0.5/adbx-v0.0.5-aarch64-unknown-linux-gnu.tar.gz")
-sha256sums_x86_64=('4bad3118b236de487ab5456da3865bc37bbc10f710321ef11bc4357931557945')
-sha256sums_aarch64=('e48050adc941993d2ab216c9a7007017ba054c508ad2e3fbee0216e0baa51c93')
+source_x86_64=("https://github.com/qytech/adbx-rs/releases/download/v0.0.6/adbx-v0.0.6-x86_64-unknown-linux-musl.tar.gz")
+source_aarch64=("https://github.com/qytech/adbx-rs/releases/download/v0.0.6/adbx-v0.0.6-aarch64-unknown-linux-gnu.tar.gz")
+sha256sums_x86_64=('a75640a1dd6fa4878968a401f2c6ffb17c52540e886dd32c340f9c3023cf289d')
+sha256sums_aarch64=('331c5c082c04f3cd96568b149a1924eeecae5fad33c458dc2483554caa00b88c')
 
 package() {
   install -Dm755 "${srcdir}/adbx" "${pkgdir}/usr/bin/adbx"
