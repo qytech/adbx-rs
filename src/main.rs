@@ -31,7 +31,7 @@ use std::process::ExitCode;
 #[command(
     name = "adbx",
     version,
-    about = "增强型 ADB（macOS & Windows）：防串机、设备分组、多机并行、断线重连 Logcat、无线调试与安全加固 MCP Server",
+    about = "增强型 ADB（macOS、Linux 与 Windows）：防串机、设备分组、多机并行、断线重连 Logcat、无线调试与安全加固 MCP Server",
     subcommand_negates_reqs = true,
     allow_external_subcommands = true
 )]

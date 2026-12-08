@@ -552,6 +552,18 @@ fn shell_command_escape_hatch_and_dynamic_completion() {
     let help = h.run(&["--help"]);
     assert!(help.status.success());
     let help_txt = String::from_utf8_lossy(&help.stdout);
+    let help_first_line = help_txt.lines().next().unwrap_or("");
+    assert!(
+        help_first_line.contains("macOS")
+            && help_first_line.contains("Linux")
+            && help_first_line.contains("Windows"),
+        "expected --help first line to list macOS, Linux, and Windows, got: {help_first_line}"
+    );
+    let pkg_desc = env!("CARGO_PKG_DESCRIPTION");
+    assert!(
+        pkg_desc.contains("macOS") && pkg_desc.contains("Linux") && pkg_desc.contains("Windows"),
+        "expected Cargo package description to list macOS, Linux, and Windows, got: {pkg_desc}"
+    );
     assert!(help_txt.contains("--all") && help_txt.contains("--device"));
 
     let alias_completion = h.cmd()
