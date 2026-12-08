@@ -312,8 +312,12 @@ fn is_interactive_command(args: &[String]) -> bool {
     if args.is_empty() {
         return true;
     }
-    matches!(args[0].as_str(), "log" | "menu" | "logcat" | "mcp")
-        || (args[0] == "shell" && args.len() == 1)
+    match args[0].as_str() {
+        "logcat" => !crate::logcat::is_logcat_dump(&args[1..]),
+        "shell" => args.len() == 1,
+        "log" | "menu" | "mcp" => true,
+        _ => false,
+    }
 }
 
 fn default_mode_for(args: &[String]) -> OutputMode {

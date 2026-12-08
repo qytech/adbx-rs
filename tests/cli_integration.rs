@@ -773,6 +773,28 @@ fn log_snapshot_and_logcat_passthrough() {
 }
 
 #[test]
+fn explicit_device_logcat_dump_and_follow() {
+    let h = TestHarness::new();
+    let dump = ["logcat", "-b", "crash", "-d", "-v", "epoch"];
+    let targeted = h.run(&[["--device", "DEV001", "--"].as_slice(), &dump].concat());
+    assert!(targeted.status.success());
+    assert!(String::from_utf8_lossy(&targeted.stdout).contains("OkHttp"));
+    assert!(h.read_adb_log().contains("-s DEV001 logcat -b crash -d -v epoch"));
+
+    let raw = h.run(&[["--", "-s", "DEV001"].as_slice(), &dump].concat());
+    let single = h.run(&[["--device", "DEV001"].as_slice(), &dump].concat());
+    assert!(raw.status.success() && single.status.success());
+    assert_eq!(raw.stdout, single.stdout);
+
+    for follow in [vec!["-b", "crash"], vec!["-e", "-d"], vec!["--", "-d"]] {
+        let args = [["--device", "DEV001", "--", "logcat"].as_slice(), &follow].concat();
+        let result = h.run(&args);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains("非交互式命令"));
+    }
+}
+
+#[test]
 fn macro_and_quick_actions() {
     let h = TestHarness::new();
     assert!(h.run(&["use", "DEV001"]).status.success());

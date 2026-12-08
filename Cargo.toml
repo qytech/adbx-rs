@@ -1,6 +1,6 @@
 [package]
 name = "adbx"
-version = "0.0.5"
+version = "0.0.6"
 edition = "2021"
 license = "MIT"
 description = "Enhanced cross-platform ADB (macOS, Linux & Windows): session locking, device groups, parallel broadcast with stream/group timeouts, auto-reconnecting Ratatui Logcat, Wi-Fi & port manager, install+, and hardened MCP server with full UI automation."
