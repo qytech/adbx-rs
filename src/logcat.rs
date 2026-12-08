@@ -975,12 +975,31 @@ fn truncate_str(s: &str, max_chars: usize) -> String {
     }
 }
 
+/// Recognize a dump only when `-d` is an option, never a regex or file name.
+/// Leave unfamiliar option syntax on the existing streaming path.
+pub fn is_logcat_dump(options: &[String]) -> bool {
+    let mut args = options.iter();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "-d" => return true,
+            "-b" | "--buffer" | "-v" | "--format" | "-e" | "--regex" | "-T" | "-t"
+            | "-m" | "--max-count" | "--pid" | "--uid" | "-f" | "--file" => {
+                args.next();
+            }
+            "-s" | "-D" | "--dividers" | "-B" | "--binary" | "--print" => {}
+            opt if opt.starts_with("--") && opt.contains('=') => {}
+            _ => break,
+        }
+    }
+    false
+}
+
 /// 判断 `logcat` 命令是否适合启用终端实时彩色高亮
 pub fn should_colorize_logcat(args: &[String]) -> bool {
     if !std::io::stdout().is_terminal() {
         return false;
     }
-    if args.first().map(|s| s.as_str()) != Some("logcat") {
+    if args.first().map(|s| s.as_str()) != Some("logcat") || is_logcat_dump(&args[1..]) {
         return false;
     }
     !args[1..].iter().any(|a| {
